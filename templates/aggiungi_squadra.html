@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Aggiungi Squadra - FantaBgt</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        .concorrente-checkbox:checked:disabled {
+            background-color: #ccc;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <div class="text-end mb-2">
+        <a href="/" class="btn btn-outline-secondary">Home</a>
+    </div>
+    <h2>Aggiungi Squadra</h2>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert alert-warning">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+    <form id="form-squadra" method="post">
+        <div class="mb-3">
+            <label for="nome_squadra" class="form-label">Nome Squadra</label>
+            <input type="text" class="form-control" id="nome_squadra" name="nome_squadra" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Scegli 3 concorrenti:</label>
+            <div class="row">
+                {% for c in concorrenti %}
+                <div class="col-md-4 d-flex align-items-center mb-2">
+                    <div class="form-check w-100">
+                        <input class="form-check-input concorrente-checkbox" type="checkbox" name="concorrenti" value="{{c.id}}" id="concorrente{{c.id}}">
+                        <label class="form-check-label w-100 text-center fw-bold" style="white-space: normal;" for="concorrente{{c.id}}">
+                            {{c.nome}}
+                        </label>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div id="extra-box" style="display:none; margin-top:2rem;">
+            <div class="mb-3">
+                <label class="form-label">Aggiungi 3 concorrenti extra:</label>
+                <div class="row" id="extra-row"></div>
+            </div>
+        </div>
+        <button type="submit" id="btn-aggiungi-squadra" class="btn btn-primary mb-4" style="display:none;">Aggiungi Squadra</button>
+    </form>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkboxes = document.querySelectorAll('.concorrente-checkbox');
+        const extraBox = document.getElementById('extra-box');
+        const extraRow = document.getElementById('extra-row');
+        const btnAggiungi = document.getElementById('btn-aggiungi-squadra');
+        const nomeInput = document.getElementById('nome_squadra');
+        const extraConcorrenti = {{ concorrenti_dict|tojson }};
+        let extraCheckboxes = [];
+        function updateExtraBox() {
+            let checked = Array.from(document.querySelectorAll('.concorrente-checkbox:checked')).map(cb => parseInt(cb.value));
+            // Disabilita le checkbox principali dopo 3 selezioni
+            if (checked.length >= 3) {
+                checkboxes.forEach(box => {
+                    if (!box.checked) box.disabled = true;
+                });
+            } else {
+                checkboxes.forEach(box => box.disabled = false);
+            }
+            if (checked.length === 3) {
+                let disponibili = extraConcorrenti.filter(c => !checked.includes(c.id));
+                extraBox.style.display = 'block';
+                extraRow.innerHTML = disponibili.map(c => `
+                    <div class='col-md-4 d-flex align-items-center mb-2'>
+                        <div class='form-check w-100'>
+                            <input class='form-check-input extra-checkbox' type='checkbox' name='extra_concorrenti' value='${c.id}' id='extraconcorrente${c.id}'>
+                            <label class='form-check-label w-100 text-center fw-bold' style='white-space: normal;' for='extraconcorrente${c.id}'>${c.nome}</label>
+                        </div>
+                    </div>
+                `).join('');
+                setTimeout(() => {
+                    extraCheckboxes = document.querySelectorAll('.extra-checkbox');
+                    extraCheckboxes.forEach(cb => {
+                        cb.addEventListener('change', function() {
+                            let checkedExtra = document.querySelectorAll('.extra-checkbox:checked');
+                            // Disabilita le checkbox extra dopo 3 selezioni
+                            if (checkedExtra.length >= 3) {
+                                extraCheckboxes.forEach(box => {
+                                    if (!box.checked) box.disabled = true;
+                                });
+                            } else {
+                                extraCheckboxes.forEach(box => box.disabled = false);
+                            }
+                            updateButtonVisibility();
+                        });
+                    });
+                }, 100);
+            } else {
+                extraBox.style.display = 'none';
+                extraRow.innerHTML = '';
+                btnAggiungi.style.display = 'none';
+            }
+            updateButtonVisibility();
+        }
+        function updateButtonVisibility() {
+            let checkedPrincipali = document.querySelectorAll('.concorrente-checkbox:checked').length;
+            let checkedExtra = document.querySelectorAll('.extra-checkbox:checked').length;
+            let nomeValido = nomeInput.value.trim().length > 0;
+            if (checkedPrincipali === 3 && checkedExtra === 3 && nomeValido) {
+                btnAggiungi.style.display = 'block';
+            } else {
+                btnAggiungi.style.display = 'none';
+            }
+        }
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', updateExtraBox);
+        });
+        nomeInput.addEventListener('input', updateButtonVisibility);
+    });
+    </script>
+</div>
+</body>
+</html>

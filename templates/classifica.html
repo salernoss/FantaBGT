@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>Classifica Squadre - FantaBgt</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        .classifica-title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 2rem;
+            color: #ffd700;
+            text-shadow: 2px 2px 8px #222;
+        }
+        .ranking-list {
+            margin-top: 2rem;
+        }
+        .ranking-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(27, 38, 59, 0.85);
+            border: 2px solid #64c6cd;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            padding: 0.7rem 1.2rem;
+            box-shadow: 0 2px 12px #222;
+            font-size: 1.5rem;
+            color: #fff;
+        }
+        .ranking-top {
+            background: #64c6cd;
+            color: #222;
+            font-weight: bold;
+            border-color: #64c6cd;
+            box-shadow: 0 4px 24px #64c6cd;
+        }
+        .ranking-pos {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-right: 1rem;
+            min-width: 2.5rem;
+            text-align: center;
+        }
+        .ranking-icon {
+            font-size: 2rem;
+            margin-right: 1rem;
+        }
+        .ranking-nome {
+            flex: 1;
+            font-weight: bold;
+            font-size: 1.3rem;
+            text-align: left;
+        }
+        .ranking-punteggio {
+            font-size: 1.7rem;
+            font-weight: bold;
+            margin-left: 1rem;
+            min-width: 3rem;
+            text-align: right;
+        }
+        .emoji {
+            font-size: 2rem;
+        }
+        .censurata {
+            background: repeating-linear-gradient(135deg, #222 0 10px, #444 10px 20px);
+            color: transparent !important;
+            text-shadow: 0 0 8px #ffd700;
+            border-radius: 6px;
+            border: none !important;
+        }
+        .censurata-row {
+            position: relative;
+        }
+        .censurata-row .btn-mostra {
+            margin-left: 1rem;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body style="background: url('{{ url_for('static', filename='img/01.jpg') }}') center center / cover no-repeat fixed">
+<div class="container mt-4 fade-in">
+    <div class="text-end mb-2">
+        <a href="/" class="btn btn-outline-warning">Home</a>
+    </div>
+    <div class="classifica-title">CLASSIFICA</div>
+    <div class="ranking-list" style="max-width: 600px; margin: 0 auto;">
+        {% for s in classifica %}
+        <div class="ranking-row {% if loop.index <= 3 %}ranking-top censurata-row{% endif %}" id="row-{{ loop.index }}">
+            <div class="ranking-pos">{{ loop.index }}</div>
+            <div class="ranking-nome{% if loop.index <= 3 %} censurata{% endif %}">{% if loop.index <= 3 %}{% else %}{{ s.nome }}{% endif %}</div>
+            <div class="ranking-punteggio{% if loop.index <= 3 %} censurata{% endif %}">{% if loop.index <= 3 %}{% else %}{{ s.punteggio }}{% endif %}</div>
+            {% if loop.index <= 3 %}
+            <button type="button" class="btn btn-warning btn-sm btn-mostra" 
+                data-row="{{ loop.index }}" 
+                data-nome="{{ s.nome|e }}" 
+                data-punteggio="{{ s.punteggio }}">
+                Mostra
+            </button>
+            {% endif %}
+        </div>
+        {% endfor %}
+        {% set top3 = classifica[:3] %}
+        {% if has_pari %}
+            <div class="text-center mt-4">
+                <a href="{{ url_for('classifica_extra') }}" class="btn btn-danger btn-lg">Risolvi Parità con Extra</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.btn-mostra').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const rowId = 'row-' + this.dataset.row;
+      const row = document.getElementById(rowId);
+      if (!row) return;
+      const nome = this.dataset.nome;
+      const punteggio = this.dataset.punteggio;
+      row.querySelector('.ranking-nome').textContent = nome;
+      row.querySelector('.ranking-nome').classList.remove('censurata');
+      row.querySelector('.ranking-punteggio').textContent = punteggio;
+      row.querySelector('.ranking-punteggio').classList.remove('censurata');
+      this.style.display = 'none';
+    });
+  });
+});
+</script>
+</body>
+</html>
